@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION=24h
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_REFRESH_EXPIRATION=7d
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - BOARD_SERVICE_URL=http://board-service:3002
+      - TASK_SERVICE_URL=http://task-service:3003
+      - NOTIFICATION_SERVICE_URL=http://notification-service:3004
+      - PRESENCE_SERVICE_URL=http://presence-service:3005
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+    depends_on:
+      - redis
+      - rabbitmq
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+  rabbitmq-data:
